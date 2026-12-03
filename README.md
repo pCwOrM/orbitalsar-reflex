@@ -8,7 +8,7 @@
 Live Web Observatory: **[https://orbitalsar.space/](https://orbitalsar.space/)**  
 Primary 7-Slide Demo (EN): **[demo/slides.html](demo/slides.html)** · **[PDF (EN)](docs/OrbitalSAR_Reflex_Demo_Slides.pdf)**  
 Supplementary Turkish Deck (TR): **[demo/slides_tr.html](demo/slides_tr.html)** · **[PDF (TR)](docs/OrbitalSAR_Reflex_Demo_Slides_TR.pdf)**  
-Team Onboarding & Branch Guide: **[CONTRIBUTING.md](CONTRIBUTING.md)**
+Team Onboarding & Branch Guide: **[CONTRIBUTING.md](CONTRIBUTING.md)** · **[Media & Launch Archive](docs/MEDIA_AND_SOCIAL.md)**
 
 ---
 
