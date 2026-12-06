@@ -79,6 +79,28 @@ class TestSarReflexCore(unittest.TestCase):
         with self.assertRaises(ValueError):
             decode_fns_packet_24b(bytes(corrupted))
 
+    def test_zero_embedded_werr_kernel_and_answerr_thin_client(self) -> None:
+        from pathlib import Path
+        from src.sar_reflex_core import dispatch_alert_to_answerr
+
+        core_txt = (Path(__file__).resolve().parents[1] / "src" / "sar_reflex_core.py").read_text(encoding="utf-8")
+        for tok in ("MAX_ESCAPE_ITER", "ESCAPE_RADIUS_SQ", "zr * zr", "mandelbrot"):
+            self.assertNotIn(tok, core_txt.lower())
+
+        obs = SarObservation(
+            timestamp_s=1794680000,
+            lat=37.0,
+            lon=35.3,
+            pre_sigma0=0.10,
+            post_sigma0=0.095,
+            coherence_drop=0.10,
+        )
+        alert = evaluate_observation(obs)
+        res = dispatch_alert_to_answerr(alert, cloud_enabled=False)
+        self.assertEqual(res["engine_source"], "local_offline")
+        self.assertEqual(res["api_url"], "https://api.answerr.me")
+        self.assertEqual(res["verdict"], "ALLOW")
+
 
 if __name__ == "__main__":
     unittest.main()

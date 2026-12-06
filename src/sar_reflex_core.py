@@ -196,3 +196,26 @@ def evaluate_observation(obs: SarObservation) -> ReflexAlert:
         flood_weather_confidence=confidence,
         packet_24b=packet,
     )
+
+
+def dispatch_alert_to_answerr(
+    alert: ReflexAlert,
+    *,
+    cloud_enabled: bool | None = None,
+    api_url: str | None = None,
+) -> dict[str, object]:
+    """Forward a SAR ReflexAlert to the keyless api.answerr.me thin-client bridge."""
+    from .answerr_client import query_answerr_decide
+
+    risk_score = round(alert.severity / 255.0, 4)
+    return query_answerr_decide(
+        {
+            "role": "agent",
+            "authenticated": True,
+            "risk_score": risk_score,
+            "failed_attempts": 0 if alert.anomaly_label == "NOMINAL" else 2,
+            "tool": "read_sar_telemetry",
+        },
+        api_url=api_url,
+        cloud_enabled=cloud_enabled,
+    )
