@@ -17,9 +17,18 @@ import urllib.request
 DEFAULT_ANSWERR_API_URL = "https://api.answerr.me"
 
 
+def _offline_verdict_from_risk(risk_score: float) -> str:
+    if risk_score >= 0.65:
+        return "DENY"
+    if risk_score >= 0.30:
+        return "REVIEW"
+    return "ALLOW"
+
+
 def query_answerr_decide(
     state: Dict[str, Any],
     *,
+    policy: Optional[Dict[str, Any]] = None,
     api_url: Optional[str] = None,
     cloud_enabled: Optional[bool] = None,
     timeout_s: float = 3.5,
@@ -34,15 +43,19 @@ def query_answerr_decide(
         return {
             "ok": False,
             "engine_source": "local_offline",
-            "verdict": "ALLOW" if risk < 0.45 else "REVIEW",
+            "verdict": _offline_verdict_from_risk(risk),
             "policy_seal": None,
             "api_url": base_url,
             "cloud_used": False,
         }
 
+    payload: Dict[str, Any] = {"state": state}
+    if policy is not None:
+        payload["policy"] = policy
+
     req = urllib.request.Request(
         f"{base_url}/v1/decide",
-        data=json.dumps({"state": state}).encode("utf-8"),
+        data=json.dumps(payload).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
             "User-Agent": "orbitalsar-thin-client/2.0.0",
@@ -54,10 +67,14 @@ def query_answerr_decide(
             data = json.loads(resp.read().decode("utf-8"))
         trace = data.get("trace") or {}
         seal = trace.get("policy_seal") or (trace.get("telemetry") or {}).get("policy_seal")
+        verdict = data.get("verdict")
+        if not verdict:
+            decision = data.get("decision")
+            verdict = "ALLOW" if decision is True else ("DENY" if decision is False else "REVIEW")
         return {
             "ok": True,
             "engine_source": "api.answerr.me",
-            "verdict": str(data.get("verdict") or ("ALLOW" if data.get("decision") else "REVIEW")).upper(),
+            "verdict": str(verdict).upper(),
             "policy_seal": seal,
             "api_url": base_url,
             "cloud_used": True,

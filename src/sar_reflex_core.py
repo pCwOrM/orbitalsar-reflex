@@ -198,6 +198,38 @@ def evaluate_observation(obs: SarObservation) -> ReflexAlert:
     )
 
 
+ORBITALSAR_ANSWERR_POLICY: dict[str, object] = {
+    "gate_id": "orbitalsar_change_triage",
+    "version": "2.0.0",
+    "fields": ["user_role", "authenticated", "risk_score", "failed_attempts", "tool_name"],
+    "required_fields": ["risk_score"],
+    "tool_policy": {
+        "read": "ALLOW",
+        "write": "REVIEW",
+        "destructive": "DENY",
+    },
+    "hard_rules": [
+        {
+            "id": "deny_critical_sar_anomaly",
+            "field": "risk_score",
+            "op": ">=",
+            "value": 0.65,
+            "effect": "DENY",
+            "reason": "Critical SAR hazard severity requires immediate escalation.",
+        },
+        {
+            "id": "review_elevated_sar_anomaly",
+            "field": "risk_score",
+            "op": ">=",
+            "value": 0.30,
+            "effect": "REVIEW",
+            "reason": "Elevated SAR change-detection anomaly requires analyst review.",
+        },
+    ],
+    "feature_weights": {},
+}
+
+
 def dispatch_alert_to_answerr(
     alert: ReflexAlert,
     *,
@@ -210,12 +242,13 @@ def dispatch_alert_to_answerr(
     risk_score = round(alert.severity / 255.0, 4)
     return query_answerr_decide(
         {
-            "role": "agent",
+            "user_role": "service",
             "authenticated": True,
             "risk_score": risk_score,
-            "failed_attempts": 0 if alert.anomaly_label == "NOMINAL" else 2,
-            "tool": "read_sar_telemetry",
+            "failed_attempts": 0,
+            "tool_name": "read_sar_telemetry",
         },
+        policy=ORBITALSAR_ANSWERR_POLICY,
         api_url=api_url,
         cloud_enabled=cloud_enabled,
     )
